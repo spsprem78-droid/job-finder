@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathfinder – Jobs that match your resume</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF2F7; --surface:#FFFFFF; --ink:#12263A; --muted:#5B6B7B;
+  --line:#D5DEE8; --teal:#0E7C7B; --teal-soft:#DDF1F0; --amber:#F2A900; --amber-soft:#FFF1CC; --danger:#B3261E;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Instrument Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;min-height:100vh}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.1}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 20px 64px;display:grid;grid-template-columns:380px 1fr;gap:40px;align-items:start}
+.intro h1{font-size:clamp(2.2rem,5vw,3.4rem);font-weight:800;letter-spacing:-.02em;margin-bottom:14px}
+.intro h1 span{display:inline-block;background:var(--amber);padding:0 10px;border-radius:8px;transform:rotate(-1.5deg)}
+.intro p{color:var(--muted);margin-bottom:24px;max-width:36ch}
+form{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:16px}
+label{font-weight:600;font-size:.92rem;display:grid;gap:6px}
+input[type=text],input[type=email],textarea{font:inherit;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,.drop:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.drop{border:2px dashed var(--teal);background:var(--teal-soft);border-radius:12px;padding:20px;text-align:center;cursor:pointer;font-weight:500}
+.drop.over{background:#c6e8e6}
+.drop small{display:block;color:var(--muted);font-weight:400}
+.drop .fname{color:var(--teal);font-weight:600}
+button.primary{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:14px;cursor:pointer;transition:background .2s}
+button.primary:hover{background:var(--teal)}
+button.primary:disabled{opacity:.6;cursor:wait}
+.err{color:var(--danger);font-size:.85rem;min-height:1.2em}
+.results h2{font-size:1.6rem;margin-bottom:4px}
+.sub{color:var(--muted);margin-bottom:20px}
+.skills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px}
+.chip{font-size:.8rem;padding:3px 10px;border-radius:99px;background:var(--teal-soft);color:#075957;font-weight:500}
+.chip.miss{background:var(--amber-soft);color:#7a5600}
+.empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:18px;padding:48px 24px;text-align:center;color:var(--muted)}
+.job{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px;display:grid;grid-template-columns:1fr auto;gap:8px 20px}
+.job h3{font-size:1.2rem}
+.meta{color:var(--muted);font-size:.9rem}
+.score{grid-row:span 2;grid-column:2;text-align:center;min-width:74px}
+.ring{--p:0;width:70px;height:70px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring b{width:54px;height:54px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-size:1.05rem}
+.job .row{grid-column:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.job .lbl{font-size:.8rem;color:var(--muted);margin-right:2px}
+.apply{grid-column:1/-1;justify-self:start;font-weight:600;font-size:.9rem;color:var(--teal);text-decoration:none;border-bottom:2px solid var(--amber)}
+.hidden{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="intro">
+    <h1>Find work that <span>fits</span> your resume.</h1>
+    <p>Upload your resume and we’ll match it with open roles based on the skills we find in it.</p>
+    <form id="form" novalidate>
+      <label>Full name
+        <input type="text" id="name" placeholder="Your name" autocomplete="name">
+        <span class="err" id="e-name"></span>
+      </label>
+      <label>Email
+        <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+        <span class="err" id="e-email"></span>
+      </label>
+      <div>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload resume">
+          <span id="dropText">Drop your resume here or click to browse<small>PDF or TXT</small></span>
+        </div>
+        <input type="file" id="file" accept=".pdf,.txt" class="hidden">
+        <span class="err" id="e-file"></span>
+      </div>
+      <label>Or paste your resume text
+        <textarea id="paste" placeholder="Paste skills and experience here"></textarea>
+      </label>
+      <button class="primary" id="go" type="submit">Find matching jobs</button>
+    </form>
+  </section>
+
+  <section class="results" aria-live="polite">
+    <div id="empty" class="empty">Your job matches will appear here after you upload a resume.</div>
+    <div id="out" class="hidden">
+      <h2 id="hello"></h2>
+      <p class="sub" id="count"></p>
+      <div class="skills" id="skills"></div>
+      <div id="jobs"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+/* ---------- Data ---------- */
+const SKILLS = {
+  javascript:['javascript','js','es6'], typescript:['typescript'], react:['react','reactjs','react.js'],
+  node:['node','nodejs','node.js','express'], html:['html','html5'], css:['css','css3','sass','tailwind'],
+  python:['python','django','flask'], java:['java','spring boot','spring'], sql:['sql','mysql','postgresql','postgres'],
+  mongodb:['mongodb','mongo'], git:['git','github'], aws:['aws','azure','gcp','cloud'], docker:['docker','kubernetes'],
+  figma:['figma'], ux:['ux','ui/ux','user research','wireframe','prototype'], excel:['excel','spreadsheets'],
+  analytics:['data analysis','analytics','power bi','tableau'], ml:['machine learning','tensorflow','pytorch','nlp'],
+  seo:['seo','content marketing','social media','google ads'], communication:['communication','presentation','stakeholder'],
+  sales:['sales','crm','lead generation','negotiation'], recruiting:['recruitment','recruiting','talent acquisition','sourcing'],
+  accounting:['accounting','tally','gst','bookkeeping'], testing:['testing','selenium','qa','jest','cypress'], android:['android','kotlin','flutter']
+};
+const JOBS = [
+  {t:'Frontend Developer',c:'BrightLayer',l:'Chennai',k:'Full-time',s:['javascript','html','css','react','git']},
+  {t:'Full Stack Engineer',c:'Nimbus Labs',l:'Bengaluru',k:'Full-time',s:['javascript','node','react','mongodb','git']},
+  {t:'Backend Developer',c:'Kavery Systems',l:'Coimbatore',k:'Full-time',s:['java','sql','docker','git']},
+  {t:'Python Developer',c:'DataHarbor',l:'Remote',k:'Full-time',s:['python','sql','git','aws']},
+  {t:'UI/UX Designer',c:'Pixel & Pine',l:'Chennai',k:'Full-time',s:['figma','ux','communication','css']},
+  {t:'Data Analyst',c:'Insightful',l:'Hyderabad',k:'Full-time',s:['sql','excel','analytics','communication']},
+  {t:'Machine Learning Engineer',c:'Neuron Works',l:'Remote',k:'Full-time',s:['python','ml','sql','docker']},
+  {t:'QA Automation Engineer',c:'TestForge',l:'Pune',k:'Full-time',s:['testing','javascript','git','sql']},
+  {t:'Android Developer',c:'Appvana',l:'Bengaluru',k:'Full-time',s:['android','java','git']},
+  {t:'DevOps Engineer',c:'CloudRoot',l:'Remote',k:'Full-time',s:['aws','docker','git','python']},
+  {t:'Digital Marketing Executive',c:'Reachly',l:'Madurai',k:'Full-time',s:['seo','analytics','communication']},
+  {t:'Sales Executive',c:'GrowthBay',l:'Chennai',k:'Full-time',s:['sales','communication','excel']},
+  {t:'HR Recruiter',c:'TalentBridge',l:'Cuddalore',k:'Full-time',s:['recruiting','communication','excel']},
+  {t:'Accounts Executive',c:'LedgerLine',l:'Puducherry',k:'Full-time',s:['accounting','excel','communication']},
+  {t:'Junior Web Developer',c:'StudioNorth',l:'Remote',k:'Internship',s:['html','css','javascript']}
+];
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+let resumeText = '';
+
+function extractSkills(text){
+  const t = ' ' + text.toLowerCase().replace(/[^a-z0-9+#./ ]/g,' ') + ' ';
+  return Object.keys(SKILLS).filter(k => SKILLS[k].some(a => t.includes(' ' + a + ' ') || t.includes(' ' + a + '.') ));
+}
+function match(found){
+  return JOBS.map(j => {
+    const have = j.s.filter(s => found.includes(s));
+    return {...j, have, miss:j.s.filter(s => !found.includes(s)), score:Math.round(have.length / j.s.length * 100)};
+  }).filter(j => j.score > 0).sort((a,b) => b.score - a.score).slice(0,8);
+}
+async function readFile(file){
+  if (file.type === 'text/plain' || file.name.endsWith('.txt')) return file.text();
+  if (file.name.toLowerCase().endsWith('.pdf')){
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    let out = '';
+    for (let i = 1; i <= pdf.numPages; i++){
+      const page = await pdf.getPage(i);
+      out += (await page.getTextContent()).items.map(x => x.str).join(' ') + ' ';
+    }
+    return out;
+  }
+  throw new Error('Unsupported file type');
+}
+function chips(arr, cls=''){ return arr.map(s => `<span class="chip ${cls}">${s}</span>`).join(''); }
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- File handling ---------- */
+const drop = $('drop'), fileInput = $('file');
+drop.onclick = () => fileInput.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileInput.click(); } };
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+fileInput.onchange = () => handleFile(fileInput.files[0]);
+
+async function handleFile(file){
+  $('e-file').textContent = '';
+  if (!file) return;
+  try {
+    resumeText = await readFile(file);
+    $('dropText').innerHTML = `<span class="fname">${esc(file.name)}</span><small>Click to replace</small>`;
+    if (resumeText.trim().length < 20) throw new Error('empty');
+  } catch (err){
+    resumeText = '';
+    $('e-file').textContent = 'We couldn’t read that file. Upload a text-based PDF or TXT, or paste your resume below.';
+  }
+}
+
+/* ---------- Submit ---------- */
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), email = $('email').value.trim();
+  $('e-name').textContent = name ? '' : 'Enter your name.';
+  $('e-email').textContent = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Enter a valid email address.';
+  const text = resumeText || $('paste').value;
+  if (!text.trim()) $('e-file').textContent = 'Upload your resume or paste its text.';
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !text.trim()) return;
+
+  $('go').disabled = true; $('go').textContent = 'Matching…';
+  await new Promise(r => setTimeout(r, 400));
+  const found = extractSkills(text), jobs = match(found);
+  render(name, email, found, jobs);
+  $('go').disabled = false; $('go').textContent = 'Find matching jobs';
+});
+
+function render(name, email, found, jobs){
+  $('empty').classList.add('hidden'); $('out').classList.remove('hidden');
+  $('hello').textContent = `Hi ${name.split(' ')[0]}, here are your matches`;
+  $('count').textContent = jobs.length
+    ? `${jobs.length} roles ranked by skill match. We’ll use ${email} for alerts.`
+    : 'No roles matched yet.';
+  $('skills').innerHTML = found.length
+    ? '<span class="meta" style="margin-right:4px">Skills found:</span>' + chips(found)
+    : '<span class="meta">We didn’t find known skills. Add a skills section to your resume and try again.</span>';
+  $('jobs').innerHTML = jobs.map(j => `
+    <article class="job">
+      <div><h3>${j.t}</h3><div class="meta">${j.c} · ${j.l} · ${j.k}</div></div>
+      <div class="score"><div class="ring" style="--p:${j.score}"><b>${j.score}%</b></div></div>
+      <div class="row"><span class="lbl">You have</span>${chips(j.have)}</div>
+      ${j.miss.length ? `<div class="row"><span class="lbl">To learn</span>${chips(j.miss,'miss')}</div>` : ''}
+      <a class="apply" href="mailto:careers@example.com?subject=${encodeURIComponent('Application: '+j.t)}">Apply for this role</a>
+    </article>`).join('');
+  $('out').scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
